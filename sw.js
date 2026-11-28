@@ -1,5 +1,5 @@
 /* Travel Scanner service worker — makes the app work offline */
-const VERSION = 'ts-v1.0.0';
+const VERSION = 'ts-v1.0.1';
 const ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'data/airports.json', 'data/airlines.json', 'vendor/zxing-reader.js', 'vendor/zxing_reader.wasm',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];

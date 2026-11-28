@@ -40,10 +40,11 @@
 <div id="scanner" hidden>
   <video id="scanVideo" playsinline muted autoplay></video>
   <div class="scan-frame"><div class="scan-line"></div></div>
-  <div class="scan-hint">Fit the barcode inside the box<br><small>Hold steady · good light helps</small></div>
+  <div class="scan-hint">Fill the box with the barcode<br><small>About 15–20 cm away · hold steady · good light</small></div>
   <div class="scan-actions">
     <button class="btn ghost-light" data-act="scanCancel">Cancel</button>
-    <button class="btn ghost-light" data-act="scanToPhoto">🖼️ Use a photo</button>
+    <button class="btn primary" data-act="scanTakePhoto">📸 Take photo</button>
+    <button class="btn ghost-light" data-act="scanToPhoto">🖼️ Gallery</button>
   </div>
 </div>
 
@@ -59,6 +60,7 @@
 
 <div id="toast" role="status"></div>
 <input type="file" id="photoPick" accept="image/*" hidden>
+<input type="file" id="photoCapture" accept="image/*" capture="environment" hidden>
 <input type="file" id="docPick" accept="image/*,application/pdf" multiple hidden>
 <input type="file" id="backupPick" accept=".tsbak,.json,application/json" hidden>
 <script src="app.js"></script>

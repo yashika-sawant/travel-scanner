@@ -856,11 +856,13 @@ async function startScan() {
   if (!navigator.mediaDevices?.getUserMedia) { toast('Camera not available — use a photo instead'); return pickPhoto(); }
   $('#scanner').hidden = false; overlayOpened();
   try {
-    scan.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    scan.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1440 } }, audio: false });
+    try { const tr = scan.stream.getVideoTracks()[0]; const cap = tr.getCapabilities?.() || {}; if ((cap.focusMode || []).includes('continuous')) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
   } catch (e) { hideScanner(); overlaysClosedByCode(); toast('📷 Camera blocked — allow camera access, or use a photo'); return; }
   const v = $('#scanVideo'); v.srcObject = scan.stream; await v.play().catch(() => {});
   const useNative = !!(await getNative()); if (!useNative) loadZXing().catch(() => toast('Scanner failed to load'));
   const c = document.createElement('canvas'); const ctx = c.getContext('2d', { willReadFrequently: true });
+  scan.t0 = Date.now(); scan.tipShown = false; scan.n = 0;
   scan.timer = setInterval(async () => {
     if (scan.busy || !v.videoWidth) return; scan.busy = true;
     try {
@@ -868,11 +870,18 @@ async function startScan() {
       if (useNative) { const r = await nativeDetector.detect(v); if (r.length) text = r[0].rawValue; }
       else if (window.ZXingWASM && zxingReady) {
         await zxingReady;
-        const sc = Math.min(1, 1600 / v.videoWidth); c.width = v.videoWidth * sc | 0; c.height = v.videoHeight * sc | 0;
-        ctx.drawImage(v, 0, 0, c.width, c.height);
-        const res = await ZXingWASM.readBarcodes(ctx.getImageData(0, 0, c.width, c.height), { formats: ['PDF417', 'Aztec', 'QRCode', 'DataMatrix'], tryHarder: true, maxNumberOfSymbols: 1 });
-        const ok = res.find(r => r.isValid && r.text); if (ok) text = ok.text;
+        // Most frames: only the box on screen, at the camera's full sharpness (the barcode is big there).
+        // Every third frame: the whole picture, in case the barcode is outside the box.
+        scan.n = (scan.n || 0) + 1;
+        const r = scan.n % 3 ? boxInVideo(v) : { x: 0, y: 0, w: v.videoWidth, h: v.videoHeight };
+        const sc = r.w < v.videoWidth ? Math.min(2, Math.max(1, 1200 / r.w)) : Math.min(1, 1600 / r.w);   // enlarge a small box, shrink a huge frame
+        c.width = Math.round(r.w * sc); c.height = Math.round(r.h * sc);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(v, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+        const res = await ZXingWASM.readBarcodes(ctx.getImageData(0, 0, c.width, c.height), { formats: ['PDF417', 'Aztec', 'QRCode', 'DataMatrix'], tryHarder: true, tryInvert: false, maxNumberOfSymbols: 1 });
+        const ok = res.find(x => x.isValid && x.text); if (ok) text = ok.text;
       }
+      if (!text && !scan.tipShown && Date.now() - scan.t0 > 8000) { scan.tipShown = true; toast('Not reading? Tap 📸 Take photo - a photo is sharper'); }
       if (text) {
         // save the frame as the pass photo
         c.width = v.videoWidth; c.height = v.videoHeight; ctx.drawImage(v, 0, 0);
@@ -883,6 +892,16 @@ async function startScan() {
     } catch (e) { console.warn(e); }
     scan.busy = false;
   }, 300);
+}
+/* The scan box on screen, in video pixels (the video is shown with object-fit: cover), with a margin. */
+function boxInVideo(v) {
+  const box = $('.scan-frame').getBoundingClientRect(); const vw = innerWidth, vh = innerHeight;
+  const s = Math.max(vw / v.videoWidth, vh / v.videoHeight);
+  const ox = (vw - v.videoWidth * s) / 2, oy = (vh - v.videoHeight * s) / 2;
+  const mx = box.width * 0.08, my = box.height * 0.25;
+  let x = (box.left - mx - ox) / s, y = (box.top - my - oy) / s, w = (box.width + 2 * mx) / s, h = (box.height + 2 * my) / s;
+  x = Math.max(0, x); y = Math.max(0, y); w = Math.min(v.videoWidth - x, w); h = Math.min(v.videoHeight - y, h);
+  return (w > 50 && h > 50) ? { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) } : { x: 0, y: 0, w: v.videoWidth, h: v.videoHeight };
 }
 function stopCamera() { clearInterval(scan.timer); scan.timer = null; scan.busy = false; if (scan.stream) scan.stream.getTracks().forEach(t => t.stop()); scan.stream = null; $('#scanVideo').srcObject = null; }
 function hideScanner() { stopCamera(); $('#scanner').hidden = true; }
@@ -1157,6 +1176,7 @@ const A = {
   startScan: () => startScan(),
   scanCancel: () => { hideScanner(); overlaysClosedByCode(); },
   scanToPhoto: () => { hideScanner(); pickPhoto(); },
+  scanTakePhoto: () => { const i = $('#photoCapture'); i.value = ''; i.click(); },
   pickPhoto: () => pickPhoto(),
   manual: () => openForm(newDraft()),
   ocr: () => runOcr(draft),
@@ -1296,6 +1316,7 @@ document.addEventListener('pointerdown', ev => {
 });
 
 $('#photoPick').addEventListener('change', e => onPhotoPicked(e.target.files[0]));
+$('#photoCapture').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; hideScanner(); onPhotoPicked(f); });
 $('#backupPick').addEventListener('change', e => onBackupPicked(e.target.files[0]));
 $('#docPick').addEventListener('change', async e => {
   const t = trip(docTarget); if (!t) return; const files = [...e.target.files]; if (!files.length) return;
