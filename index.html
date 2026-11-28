@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Travel Scanner</title>
+<meta name="description" content="Scan boarding passes and tickets, keep every journey for the whole family in one place.">
+<meta name="theme-color" content="#2F6BFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Travel">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <button class="icon-btn" id="backBtn" data-act="back" aria-label="Back" hidden>‹</button>
+    <h1 id="title">Trips</h1>
+    <div id="topActions"></div>
+  </header>
+  <main id="view"></main>
+  <button id="fab" data-act="add" aria-label="Add a ticket"><span>+</span></button>
+  <nav class="tabbar">
+    <button data-act="tab" data-tab="trips"><span>🧳</span>Trips</button>
+    <button data-act="tab" data-tab="family"><span>👨‍👩‍👧</span>Family</button>
+    <button data-act="tab" data-tab="stats"><span>📊</span>Stats</button>
+    <button data-act="tab" data-tab="settings"><span>⚙️</span>Settings</button>
+  </nav>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-backdrop" data-act="closeSheet"></div>
+  <div class="sheet-panel"><div class="sheet-grab"></div><div id="sheetBody"></div></div>
+</div>
+
+<div id="scanner" hidden>
+  <video id="scanVideo" playsinline muted autoplay></video>
+  <div class="scan-frame"><div class="scan-line"></div></div>
+  <div class="scan-hint">Fit the barcode inside the box<br><small>Hold steady · good light helps</small></div>
+  <div class="scan-actions">
+    <button class="btn ghost-light" data-act="scanCancel">Cancel</button>
+    <button class="btn ghost-light" data-act="scanToPhoto">🖼️ Use a photo</button>
+  </div>
+</div>
+
+<div id="lock" hidden>
+  <div class="lock-box">
+    <div class="lock-icon">🔒</div>
+    <div id="lockMsg">Enter your PIN</div>
+    <div class="pin-dots" id="pinDots"></div>
+    <div class="keypad" id="keypad"></div>
+    <button class="link-btn" id="lockCancel" data-act="lockCancel" hidden style="color:#fff">Cancel</button>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<input type="file" id="photoPick" accept="image/*" hidden>
+<input type="file" id="docPick" accept="image/*,application/pdf" multiple hidden>
+<input type="file" id="backupPick" accept=".tsbak,.json,application/json" hidden>
+<script src="app.js"></script>
+</body>
+</html>
